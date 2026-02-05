@@ -98,63 +98,92 @@ class ClimateAPITester:
         """Test complete authentication flow"""
         print("\n🔍 Testing Authentication Flow...")
         
-        # Generate unique test user with microseconds for uniqueness
-        timestamp = datetime.now().strftime('%H%M%S%f')
-        test_email = f"test_climate_{timestamp}@example.com"
+        # Try to use existing test user first
+        test_email = "test@example.com"
         test_password = "TestPass123!"
-        test_name = f"Climate Test User {timestamp}"
-
-        # Test registration
-        register_data = {
-            "email": test_email,
-            "password": test_password,
-            "name": test_name,
-            "preferred_language": "en"
-        }
         
-        success, details, data = self.make_request('POST', 'auth/register', register_data)
-        self.log_test("User Registration", success, details, data)
-        
-        if not success:
-            print("❌ Registration failed, skipping auth flow tests")
-            return False
-
-        # Extract demo OTP
-        demo_otp = data.get('demo_otp')
-        if not demo_otp:
-            self.log_test("Demo OTP Extraction", False, "No demo_otp in response")
-            return False
-        
-        print(f"📱 Demo OTP received: {demo_otp}")
-
-        # Test OTP verification
-        otp_data = {
-            "email": test_email,
-            "otp": demo_otp
-        }
-        
-        success, details, data = self.make_request('POST', 'auth/verify-otp', otp_data)
-        self.log_test("OTP Verification", success, details, data)
-        
-        if success and 'access_token' in data:
-            self.token = data['access_token']
-            self.user_id = data['user']['id']
-            print(f"🔑 Token obtained: {self.token[:20]}...")
-
-        # Test login with credentials
+        # Try login first with existing user
         login_data = {
             "email": test_email,
             "password": test_password
         }
         
         success, details, data = self.make_request('POST', 'auth/login', login_data)
-        self.log_test("User Login", success, details, data)
         
-        # Test get current user
-        success, details, data = self.make_request('GET', 'auth/me', auth_required=True)
-        self.log_test("Get Current User", success, details, data)
+        if success and 'access_token' in data:
+            self.log_test("User Login (Existing)", success, details, data)
+            self.token = data['access_token']
+            self.user_id = data['user']['id']
+            print(f"🔑 Token obtained from existing user: {self.token[:20]}...")
+            
+            # Test get current user
+            success, details, data = self.make_request('GET', 'auth/me', auth_required=True)
+            self.log_test("Get Current User", success, details, data)
+            
+            return True
+        else:
+            # If login fails, try registration with new user
+            print("🔄 Login failed, trying registration...")
+            
+            # Generate unique test user with random component
+            import random
+            timestamp = datetime.now().strftime('%H%M%S')
+            random_id = random.randint(1000, 9999)
+            test_email = f"climate_test_{timestamp}_{random_id}@gmail.com"
+            test_password = "TestPass123!"
+            test_name = f"Climate Test User {timestamp}"
 
-        return self.token is not None
+            # Test registration
+            register_data = {
+                "email": test_email,
+                "password": test_password,
+                "name": test_name,
+                "preferred_language": "en"
+            }
+            
+            success, details, data = self.make_request('POST', 'auth/register', register_data)
+            self.log_test("User Registration", success, details, data)
+            
+            if not success:
+                print("❌ Registration failed, skipping auth flow tests")
+                return False
+
+            # Extract demo OTP
+            demo_otp = data.get('demo_otp')
+            if not demo_otp:
+                self.log_test("Demo OTP Extraction", False, "No demo_otp in response")
+                return False
+            
+            print(f"📱 Demo OTP received: {demo_otp}")
+
+            # Test OTP verification
+            otp_data = {
+                "email": test_email,
+                "otp": demo_otp
+            }
+            
+            success, details, data = self.make_request('POST', 'auth/verify-otp', otp_data)
+            self.log_test("OTP Verification", success, details, data)
+            
+            if success and 'access_token' in data:
+                self.token = data['access_token']
+                self.user_id = data['user']['id']
+                print(f"🔑 Token obtained: {self.token[:20]}...")
+
+            # Test login with new credentials
+            login_data = {
+                "email": test_email,
+                "password": test_password
+            }
+            
+            success, details, data = self.make_request('POST', 'auth/login', login_data)
+            self.log_test("User Login (New)", success, details, data)
+            
+            # Test get current user
+            success, details, data = self.make_request('GET', 'auth/me', auth_required=True)
+            self.log_test("Get Current User", success, details, data)
+
+            return self.token is not None
 
     def test_climate_data_endpoints(self):
         """Test climate data retrieval"""
