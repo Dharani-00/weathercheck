@@ -98,11 +98,11 @@ class ClimateAPITester:
         """Test complete authentication flow"""
         print("\n🔍 Testing Authentication Flow...")
         
-        # Generate unique test user
-        timestamp = datetime.now().strftime('%H%M%S')
-        test_email = f"test_user_{timestamp}@example.com"
+        # Generate unique test user with microseconds for uniqueness
+        timestamp = datetime.now().strftime('%H%M%S%f')
+        test_email = f"test_climate_{timestamp}@example.com"
         test_password = "TestPass123!"
-        test_name = f"Test User {timestamp}"
+        test_name = f"Climate Test User {timestamp}"
 
         # Test registration
         register_data = {
