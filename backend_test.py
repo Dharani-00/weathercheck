@@ -45,6 +45,10 @@ class ClimateAPITester:
             headers['Authorization'] = f'Bearer {self.token}'
 
         try:
+            print(f"🔗 Making {method} request to: {url}")
+            if data:
+                print(f"📤 Request data: {json.dumps(data, indent=2)}")
+
             if method == 'GET':
                 response = requests.get(url, headers=headers, timeout=30)
             elif method == 'POST':
@@ -54,13 +58,20 @@ class ClimateAPITester:
             else:
                 return False, f"Unsupported method: {method}", {}
 
+            print(f"📥 Response status: {response.status_code}")
+            
             success = response.status_code == expected_status
             response_data = {}
             
             try:
                 response_data = response.json()
+                print(f"📄 Response data: {json.dumps(response_data, indent=2)}")
             except:
                 response_data = {"raw_response": response.text}
+                print(f"📄 Raw response: {response.text}")
+
+            if not success:
+                print(f"❌ Expected status {expected_status}, got {response.status_code}")
 
             return success, f"Status: {response.status_code}", response_data
 
